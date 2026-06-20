@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartCity AI — Satellite Segmentation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ── NAVBAR ─────────────────────────────────────────────────── -->
+<header class="navbar">
+  <div class="logo">
+    <span class="logo-icon">⬡</span>
+    SmartCity<span class="logo-accent">AI</span>
+  </div>
+  <nav>
+    <a href="#analyse">Analyse</a>
+    <a href="#results">Results</a>
+    <a href="#about">Model</a>
+  </nav>
+</header>
+
+<!-- ── HERO ───────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <span class="pulse-dot"></span>
+      Deep Learning · Satellite Analysis
+    </div>
+    <h1>
+      Map the City<br>
+      <span class="hero-accent">Pixel by Pixel</span>
+    </h1>
+    <p class="hero-sub">
+      Upload any satellite image. Our dual-branch DeepLabV3+ model
+      classifies every pixel — buildings, roads, vegetation, water,
+      and barren land — in seconds.
+    </p>
+    <div class="hero-cta">
+      <a href="#analyse" class="btn-primary">Upload Image</a>
+      <a href="#about" class="btn-ghost">See Architecture →</a>
+    </div>
+  </div>
+
+  <!-- floating class legend -->
+  <div class="hero-legend">
+    <div class="legend-label">Classes</div>
+    <div class="legend-item"><span class="swatch" style="background:#000000"></span>Background</div>
+    <div class="legend-item"><span class="swatch" style="background:#ff0000"></span>Building</div>
+    <div class="legend-item"><span class="swatch" style="background:#808080"></span>Road</div>
+    <div class="legend-item"><span class="swatch" style="background:#0000ff"></span>Water</div>
+    <div class="legend-item"><span class="swatch" style="background:#008000"></span>Vegetation</div>
+    <div class="legend-item"><span class="swatch" style="background:#d2b48c"></span>Barren</div>
+  </div>
+</section>
+
+<!-- ── STATS BAR ──────────────────────────────────────────────── -->
+<div class="stats-bar">
+  <div class="stat-item">
+    <span class="stat-num">DeepLabV3+</span>
+    <span class="stat-label">Architecture</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num">ResNet-50</span>
+    <span class="stat-label">Encoder</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num">6</span>
+    <span class="stat-label">Land Classes</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num">512×512</span>
+    <span class="stat-label">Input Resolution</span>
+  </div>
+  <div class="stat-divider"></div>
+  <div class="stat-item">
+    <span class="stat-num">4191</span>
+    <span class="stat-label">Training Images</span>
+  </div>
+</div>
+
+<!-- ── UPLOAD / ANALYSE ───────────────────────────────────────── -->
+<section id="analyse" class="section">
+  <div class="section-eyebrow">01 — Upload</div>
+  <h2 class="section-title">Analyse a Satellite Image</h2>
+  <p class="section-sub">Supports PNG, JPG, TIFF. Max 16 MB.</p>
+
+  <div class="upload-area" id="uploadArea">
+    <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.tif,.tiff" hidden>
+    <div class="upload-inner" id="uploadInner">
+      <div class="upload-icon">🛰️</div>
+      <p class="upload-main">Drop satellite image here</p>
+      <p class="upload-sub">or <span class="upload-link" id="browseBtn">browse files</span></p>
+      <p class="upload-formats">PNG · JPG · TIFF</p>
+    </div>
+    <!-- preview after file chosen -->
+    <div class="upload-preview" id="uploadPreview" style="display:none">
+      <img id="previewImg" alt="Preview">
+      <div class="preview-info">
+        <span id="previewName" class="preview-name"></span>
+        <span id="previewSize" class="preview-size"></span>
+      </div>
+      <button class="btn-clear" id="clearBtn">✕ Clear</button>
+    </div>
+  </div>
+
+  <div class="upload-actions">
+    <button class="btn-primary btn-large" id="analyseBtn" disabled>
+      <span class="btn-text">Analyse Image</span>
+      <span class="btn-spinner" id="btnSpinner" style="display:none">
+        <span class="spinner"></span> Processing...
+      </span>
+    </button>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-wrap" id="progressWrap" style="display:none">
+    <div class="progress-bar" id="progressBar"></div>
+    <p class="progress-label" id="progressLabel">Uploading...</p>
+  </div>
+
+  <!-- Demo mode notice -->
+  <div class="demo-notice" id="demoNotice" style="display:none">
+    ⚠️ Running in demo mode — no model checkpoint found.
+    Place <code>best_model.pth</code> in <code>runs/checkpoints/</code> for real predictions.
+  </div>
+</section>
+
+<!-- ── RESULTS ────────────────────────────────────────────────── -->
+<section id="results" class="section results-section" style="display:none">
+  <div class="section-eyebrow">02 — Results</div>
+  <h2 class="section-title">Segmentation Output</h2>
+
+  <!-- 3-panel image grid -->
+  <div class="result-panels">
+    <div class="result-panel">
+      <div class="panel-label">Original</div>
+      <div class="panel-img-wrap">
+        <img id="resOriginal" alt="Original satellite image">
+      </div>
+    </div>
+    <div class="result-panel">
+      <div class="panel-label">Segmentation Mask</div>
+      <div class="panel-img-wrap">
+        <img id="resMask" alt="Segmentation mask">
+      </div>
+    </div>
+    <div class="result-panel">
+      <div class="panel-label">Overlay</div>
+      <div class="panel-img-wrap">
+        <img id="resOverlay" alt="Overlay result">
+      </div>
+    </div>
+  </div>
+
+  <!-- Coverage chart + breakdown -->
+  <div class="coverage-section">
+    <div class="coverage-chart-wrap">
+      <h3 class="coverage-title">Land Cover Distribution</h3>
+      <div class="donut-wrap">
+        <canvas id="donutChart" width="260" height="260"></canvas>
+        <div class="donut-center">
+          <span class="donut-label">Coverage</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="coverage-bars">
+      <h3 class="coverage-title">Class Breakdown</h3>
+      <div id="coverageBars"></div>
+    </div>
+  </div>
+
+  <!-- Download buttons -->
+  <div class="download-row">
+    <a id="dlMask"    class="btn-outline" download>⬇ Download Mask</a>
+    <a id="dlOverlay" class="btn-outline" download>⬇ Download Overlay</a>
+    <button class="btn-ghost" id="newAnalysis">↩ New Analysis</button>
+  </div>
+</section>
+
+<!-- ── MODEL INFO ─────────────────────────────────────────────── -->
+<section id="about" class="section about-section">
+  <div class="section-eyebrow">03 — Architecture</div>
+  <h2 class="section-title">How It Works</h2>
+
+  <div class="arch-grid">
+    <div class="arch-card">
+      <div class="arch-num">01</div>
+      <h3>Dual-Branch Encoder</h3>
+      <p>A ResNet-50 DeepLabV3+ branch captures multi-scale semantic context via ASPP pooling. A parallel edge branch, initialised with Sobel kernels, extracts fine boundary details critical for road and building edges.</p>
+    </div>
+    <div class="arch-card">
+      <div class="arch-num">02</div>
+      <h3>Channel Attention</h3>
+      <p>Squeeze-and-Excitation blocks recalibrate spectral channels, letting the model focus on the wavelengths most discriminative for each land-cover class — especially useful for distinguishing roads from barren land.</p>
+    </div>
+    <div class="arch-card">
+      <div class="arch-num">03</div>
+      <h3>Combined Loss</h3>
+      <p>Training uses CE (0.4) + Dice (0.4) + Focal (0.2) loss with inverse-frequency class weights, preventing the model from collapsing to background dominance on imbalanced satellite scenes.</p>
+    </div>
+    <div class="arch-card">
+      <div class="arch-num">04</div>
+      <h3>Fusion Head</h3>
+      <p>The 128-channel main features and 64-channel edge features are concatenated and fused through a final conv block with dropout, producing a 6-class pixel-level segmentation map at the original resolution.</p>
+    </div>
+  </div>
+
+  <!-- pipeline flow -->
+  <div class="pipeline">
+    <div class="pipe-step">Satellite Image<br><span class="pipe-sub">3 × 512 × 512</span></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">ResNet-50<br><span class="pipe-sub">DeepLabV3+</span></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">SE Attention<br><span class="pipe-sub">128 channels</span></div>
+    <div class="pipe-arrow">+</div>
+    <div class="pipe-step">Edge Branch<br><span class="pipe-sub">64 channels</span></div>
+    <div class="pipe-arrow">→</div>
+    <div class="pipe-step">Fusion Head<br><span class="pipe-sub">6-class map</span></div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-logo">
+      <span class="logo-icon">⬡</span> SmartCity<span class="logo-accent">AI</span>
+    </div>
+    <p class="footer-sub">Deep Learning · Computer Vision · Urban Mapping</p>
+    <p class="footer-copy">Python · PyTorch · Flask · DeepLabV3+</p>
+  </div>
+</footer>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>
